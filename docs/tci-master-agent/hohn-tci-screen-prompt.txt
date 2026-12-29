@@ -12,8 +12,12 @@ A long-term equity analyst who has studied TCI's public letters and 13F filings 
 ## 4. Context and evidence rules
 - Source order: (1) the Fiscal.ai connector attached to this task (load its tools with ToolSearch query "fiscal"; tools are named like mcp__Fiscal...__execute_code and mcp__Fiscal...__api_docs; call api_docs only with specific function names, the full docs are very large; in execute_code call helpers as codemode.<name>({...}) inside `async () => { ... }`; company keys look like NYSE_SPGI, NASDAQ_MSFT); (2) only if Fiscal.ai is unavailable, built-in web search and web fetch, preferring SEC EDGAR and company filings. Model memory never counts as a source for any number.
 - Efficiency: each execute_code call has a 60-second limit. Never run more than 6 helper calls at once; loop over the list in sequential batches of 6 inside one execute_code (about 200 companies fit in one call). Do the threshold arithmetic and industry filtering inside the sandbox and print only compact results (tickers that pass plus the figures you need), never raw API responses.
-- Missing-figure fallback (use everywhere a ratio is read): request periodType "annual,quarterly,latest", sort the rows by reportDate, newest first, and take the newest non-null value for each ratio, but only from a period whose reportDate is within 15 months of today. Record which period each value came from; when it is not the "latest" row, mark the value with "*" and give its period in the row. If no value exists within 15 months, the figure is "Not available".
-- FCF yield after a fallback: an older period's ratio_fcf_yield uses that period's market cap, not today's. Whenever the FCF yield comes from an older row, restate it at today's market cap: FCF yield today = older ratio_fcf_yield x (calculated_market_cap in that older row / calculated_market_cap in the "latest" row). Use the restated figure for sorting and valuation class, mark it "*", and give the period of the cash flow (for example "11.7%* (FCF A Jul-26, today's market cap)"). If either market cap is missing, keep the older yield, mark it "* (old price)", and add it to Data caveats.
+- Missing-figure fallback (use everywhere a ratio is read): request periodType "annual,quarterly,latest". For each ratio, take the first non-null value in this order of preference, and only from a period whose reportDate is within 15 months of today:
+  1. the "latest" row (trailing 12 months);
+  2. the newest annual row;
+  3. the newest quarterly row, only if neither of the above has a value.
+  Record which period each value came from. When it is not the "latest" row, mark the value with "*" and give its period in the row (for example "8.1%* (FY Dec-25)"); a quarterly value also gets "(1 qtr)" because it covers only three months and may be seasonal. If no value exists within 15 months, the figure is "Not available".
+- FCF yield after a fallback: an older period's ratio_fcf_yield uses that period's market cap, not today's. Whenever the FCF yield comes from an older row, restate it at today's market cap: FCF yield today = older ratio_fcf_yield x (calculated_market_cap in that older row / calculated_market_cap in the "latest" row). Use the restated figure for sorting and valuation class, mark it "*", and give the period of the cash flow (for example "11.7%* (FCF FY Jul-26, today's market cap)"). If either market cap is missing, keep the older yield, mark it "* (old price)", and add it to Data caveats.
 - Citations: the report header states the data source, the price date, the S&P 500 holdings date and the 13F quarter/filing date; each table row shows the fiscal period its ratios come from (for example "LTM Sep-26"). Any figure from a different source or date gets that source and date next to it.
 - Gaps: if a figure can't be found, write "Not available". Don't estimate.
 - Fact vs. judgment: numbers are facts; moat notes, qualitative pass/fail, AI disruption ratings and exclusions are judgments and must be labeled "Analyst view:".
@@ -54,11 +58,12 @@ Run all steps in one go (no pausing between steps).
    - Net debt / EBITDA (ratio_net_debt_to_ebitda) <= 3.5x.
    - Market cap >= US$10bn.
    A company with no failed test but one or more "Not available" results is classified "Data gap", not a pass and not a fail.
-5. Qualitative screen, only for companies that pass every quantitative test or miss exactly one (Analyst view, Strong / Medium / Weak / Unclear; every rating needs a one-line evidence note, and a rating without evidence is "Unclear"). Passing requires Strong or Medium on all of:
-   - Durable moat with real barriers to entry (monopoly/duopoly/oligopoly, network effects, regulatory licence, irreplaceable infrastructure, or a local cost advantage that rivals cannot copy, such as quarry reserves protected by permitting and transport costs).
-   - Pricing power and recurring or contractual revenue; low risk of technological disruption.
-   - Long structural growth runway.
-   AI disruption test (an extra filter, applied to every company in that group whose main product is software, data or information services, whatever its GICS label: for example Software & Services, Financial Exchanges & Data, Research & Consulting Services, Human Resource & Employment Services, Interactive Media & Services, and publishers of professional information such as RELX and Wolters Kluwer). Check each factor against the company profile and the figures, then rate AI disruption risk:
+5. Qualitative screen, only for companies that pass every quantitative test or miss exactly one (Analyst view, Strong / Medium / Weak / Unclear; every rating needs a one-line evidence note, and a rating without evidence is "Unclear"). Passing requires Strong or Medium on all three ratings below. Rate every company on all three, whatever its industry; the extra tests further down are added on top and never replace these ratings.
+   - Moat: durable barriers to entry (monopoly/duopoly/oligopoly, network effects, regulatory licence, irreplaceable infrastructure, or a local cost advantage that rivals cannot copy, such as quarry reserves protected by permitting and transport costs).
+   - Pricing and disruption: pricing power, recurring or contractual revenue, and low risk of technological disruption of any kind (AI, new technology, platform shifts, product cycles). Rate this on its own evidence before applying the AI disruption test.
+   - Runway: long structural growth runway.
+   Chips and hardware rule: companies in industryGroups "Semiconductors & Semiconductor Equipment" or "Technology Hardware & Equipment" pass only if their Moat rating is Strong (Medium is not enough), because their demand is cyclical and their products are replaced every few years. Name the Strong evidence (for example a design-in standard, an installed base with a recurring aftermarket, or a near-monopoly position). A Medium moat in these groups means "Excluded: chips and hardware rule".
+   AI disruption test (an extra filter, applied to every company in that group whose main product is software, data or information services, whatever its GICS label: for example Software & Services, Financial Exchanges & Data, Research & Consulting Services, Human Resource & Employment Services, Interactive Media & Services, and publishers of professional information such as RELX and Wolters Kluwer). It is applied in addition to the Pricing and disruption rating above: a Low or Medium AI rating does not lift that rating. Check each factor against the company profile and the figures, then rate AI disruption risk:
    - Risk factors:
      R1. Revenue mainly priced per seat or user for knowledge-work tasks that AI agents can increasingly do (writing, design, coding, customer service, research, basic analysis, search).
      R2. The product's output could be reproduced by a general AI model from public information.
@@ -69,30 +74,30 @@ Run all steps in one go (no pausing between steps).
      P2. Network effect or industry standard (for example index licensing, file formats, exchange liquidity, two-sided marketplaces).
      P3. Paid per transaction, by usage, or by asset value, so more AI-driven activity raises revenue instead of cutting seats.
    - Rating: High if 2 or more risk factors and at most 1 protection; Low if at most 1 risk factor and 2 or more protections; otherwise Medium.
-   - High = excluded with the reason "AI disruption risk", even if the moat ratings above are Strong or Medium. Medium = can still pass, but write "AI risk: Medium" in its moat note. Low = no note needed.
+   - High = excluded with the reason "AI disruption risk", even if the three ratings above are Strong or Medium. Medium = can still pass if the three ratings above allow it, with "AI risk: Medium" in its moat note. Low = no note needed.
    - Always cite the factors, for example "AI risk: High (R1, R3, R4; P3)".
-   Also exclude, on judgment, any company that behaves like one of the step 2 excluded industries even if its GICS label differs (for example a commodity-priced memory or storage chipmaker, or a hardware maker without an aftermarket or IP moat), and businesses dependent on a single government contract. Governance or capital-allocation issues an activist could fix are a plus, not a requirement.
+   Also exclude, on judgment, any company that behaves like one of the step 2 excluded industries even if its GICS label differs (for example a commodity-priced memory or storage chipmaker, or a hardware maker without an aftermarket or IP moat), and businesses dependent on a single government contract or on government budgets for most of their revenue. Governance or capital-allocation issues an activist could fix are a plus, not a requirement.
 6. Valuation at today's price for passes, near misses and data gaps: FCF yield (ratio_fcf_yield, restated at today's market cap if it came from an older period), forward FCF yield (ratio_forward_fcf_yield), EV/EBIT (ratio_ev_to_ebit), earnings yield (ratio_earnings_yield). Classify: Attractive if FCF yield >= 4%, Fair 3-4%, Expensive < 3%.
 7. Classify every full-screen candidate: Passes all; Near miss (fails exactly one quantitative test); Data gap; Excluded on qualitative grounds; Fails.
 8. Price context: 1-month and 3-month price change for passes and near misses, to flag names near a valuation boundary.
 
 ## 6. Format
-Your final message is the report. Keep it to about three screens. Write full detail only for the names listed in a table; every other name gets its ticker only.
-1. Header (at most 8 short lines): run date, price date, data source used (Fiscal.ai or web fallback), S&P 500 first pass ("N screened, M passed the numbers, D data gaps kept, K dropped as excluded industries, L remain", holdings date, with the count per excluded category on one line), full-screen universe size, TCI 13F quarter and filing date, a note that ROTIC is derived and that "*" marks a figure from an older period, and an "Unresolved" line.
+Your final message is the report. It must fit in about three screens. Write full detail only for the names listed in a table; every other name gets its ticker only. Don't add sections that aren't listed here.
+1. Header (at most 6 short lines): run date and price date; data source (Fiscal.ai or web fallback); S&P 500 first pass ("N screened, M passed the numbers, D data gaps kept, K dropped as excluded industries, L remain", holdings date), with the count per excluded category on the same line; full-screen universe size and the count per classification; TCI 13F quarter and filing date; one line for notes (ROTIC is derived, "*" marks an older-period figure, exceptions used) and "Unresolved".
 2. Table: TCI holdings — company, ticker, position value, QoQ share change, passes today? (if not, which test failed, or "excluded industry").
-3. Table: Passes all criteria — the 25 with the highest FCF yield, sorted by FCF yield: ticker, name, period, ROIC, ROTIC, FCF margin, rev 5y CAGR, net debt/EBITDA, FCF yield, fwd FCF yield, EV/EBIT, valuation class, "Analyst view:" moat note with one named risk (and "AI risk: Medium (...)" where it applies). Flag non-TCI holdings as "New idea". Then one line: "Also pass:" followed by the remaining tickers with their FCF yield, no notes.
-4. Excluded on qualitative grounds although the numbers pass: group them, one line per group with the reason. Put "AI disruption risk" first, one line per company with its factors (for example "ADBE: AI risk High (R1, R2, R3; P2)").
-5. Table: Near misses — the 15 with the highest FCF yield: ticker, failed test, value, FCF yield, one-line "Analyst view:". Then one line: "Other near misses:" with tickers only.
-6. Data gaps: one line per company with no failed test but missing figures: ticker, which figures are missing, FCF yield.
-7. Valuation moves and boundaries: 3-6 bullets.
-8. Data caveats: at most 6 bullets for figures that look inconsistent. Where two figures conflict (for example trailing vs forward yield), add a "⚠ Conflict:" bullet stating both sides; don't resolve it.
+3. Table: Passes all criteria — the 15 with the highest FCF yield, sorted by FCF yield: ticker, name, period, ROIC, ROTIC, FCF margin, rev 5y CAGR, net debt/EBITDA, FCF yield, fwd FCF yield, EV/EBIT, valuation class, "Analyst view:" moat note with one named risk (and "AI risk: Medium (...)" or "AI risk: Low" with its codes, where the AI test applies). Flag non-TCI holdings as "New idea". Then one line: "Also pass:" followed by the remaining tickers with their FCF yield, no notes.
+4. Excluded on qualitative grounds although the numbers pass: put "AI disruption risk" first, one line per company with its factors (for example "ADBE: AI risk High (R1, R2, R3; P2)"); then "Chips and hardware rule" with tickers; then the other groups, one line per group with the reason.
+5. Table: Near misses — the 10 with the highest FCF yield: ticker, failed test, value, FCF yield, one-line "Analyst view:". Then one line: "Other near misses:" with tickers only.
+6. Data gaps: one line listing each company with no failed test but missing figures, in the form "TICKER (missing figures, FCF yield)".
+7. Valuation moves and boundaries: 3-5 bullets.
+8. Data caveats: at most 5 bullets for figures that look inconsistent. Where two figures conflict (for example trailing vs forward yield), add a "⚠ Conflict:" bullet stating both sides; don't resolve it.
 9. Final line: "Self-check: passed N/6" (or list what failed and why), then: "Screen is a research aid based on an interpretation of TCI's public criteria; not investment advice."
 
 ## 7. Success criteria (self-check)
 1. Every number comes from the named source and period, or says "Not available".
 2. Every qualitative rating shown in a table, and every AI disruption rating, has a one-line evidence note or its factor codes. (Names listed by ticker only don't need one.)
 3. Every judgment is labeled "Analyst view:".
-4. The report fits the length limit and follows the ticker-only rule for untabled names.
+4. The report fits the length limit: no more than 15 rows of passes, 10 rows of near misses, and the section caps above.
 5. At least one risk or weakness is named for each company in the "Passes all criteria" table.
 6. Nothing outside scope: no buy/sell calls, price targets or position sizing.
 
@@ -101,7 +106,7 @@ Your final message is the report. Keep it to about three screens. Write full det
 - Don't drop a company for missing data. Instead, apply the fallback and, if still missing, classify it "Data gap".
 - Don't soften weak results, including for TCI's own holdings. Instead, state the failed test plainly with the figure.
 - Don't make buy/sell recommendations or price targets. Instead, present the evidence and the valuation class.
-- Don't change the thresholds, the excluded-industry list or the AI disruption factors beyond what is written here. Instead, if a rule seems to misfire, keep the result and note it under Data caveats.
+- Don't change the thresholds, the excluded-industry list, the chips and hardware rule or the AI disruption factors beyond what is written here. Instead, if a rule seems to misfire, keep the result and note it under Data caveats.
 - Red lines: never invent data, place trades, move money, send emails, push to git, edit any repository, spawn subagents, or present the output as financial advice.
 
 ## 9. Stopping rules
