@@ -1,7 +1,10 @@
 # TCI Master Agent: current instructions
 
 Schedule: weekdays at 22:14 UTC (5:14 pm US Eastern). Connector: Fiscal-ai. Push notification when each run finishes.
-Copied from the scheduled task on 29 Dec 2026 (rules last changed 29 Dec 2026, 03:54 UTC). The rules below are identical to hohn-tci-screen-prompt.txt.
+Copied from the scheduled task on 29 Dec 2026 (rules last changed 29 Dec 2026, 04:11 UTC). The rules below are identical to hohn-tci-screen-prompt.txt.
+
+Changes on 29 Dec 2026, 04:11 UTC:
+- Section 5 step 5: standing judgments, fixed calls the agent applies without re-deciding. FactSet and Gen Digital excluded (AI risk High); Analog Devices passes the chips rule (Strong moat); Broadcom excluded (Medium moat); Reddit excluded (Weak pricing); Vertex passes the quality screen; Amgen excluded (Weak pricing).
 
 Changes on 29 Dec 2026, 03:54 UTC:
 - Sections 5 and 6: a company with missing figures and at most one failed test is a "Data gap", not a near miss. A near miss must have a figure for every other test.
@@ -104,6 +107,14 @@ Run all steps in one go (no pausing between steps).
    - Rating: High if 2 or more risk factors and at most 1 protection; Low if at most 1 risk factor and 2 or more protections; otherwise Medium.
    - High = excluded with the reason "AI disruption risk", even if the three ratings above are Strong or Medium. Medium = can still pass if the three ratings above allow it, with "AI risk: Medium" in its moat note. Low = no note needed.
    - Always cite the factors, for example "AI risk: High (R1, R3, R4; P3)".
+   Standing judgments: the owner has decided these calls. Apply them as given and don't re-decide them, even if your own view differs; all quantitative tests still apply. Judge every company not listed here yourself. If a listed company's figures have changed a lot since the date shown (for example a large acquisition, revenue growth or margin moving by more than 10 percentage points), keep the call but flag it with "⚠ Needs review:" in Data caveats. Show these companies with "(standing judgment)" after the reason.
+   - FactSet (FDS), 29 Dec 2026: AI risk High (R1, R2; P1). Excluded: AI disruption risk.
+   - Gen Digital (GEN), 29 Dec 2026: AI risk High (R3, R4; no protection). Excluded: AI disruption risk.
+   - Analog Devices (ADI), 29 Dec 2026: moat Strong (analog parts designed into cars and industrial equipment for 10+ years across many customers). Passes the chips and hardware rule.
+   - Broadcom (AVGO), 29 Dec 2026: moat Medium (AI chip growth depends on a few hyperscalers that could design chips in-house). Excluded: chips and hardware rule.
+   - Reddit (RDDT), 29 Dec 2026: pricing and disruption Weak (auction-priced ads, not contractual; traffic depends on Google search). Excluded.
+   - Vertex (VRTX), 29 Dec 2026: moat Strong, pricing and disruption Medium, runway Medium (near-monopoly in cystic fibrosis, patents into the late 2030s). Passes the quality screen.
+   - Amgen (AMGN), 29 Dec 2026: pricing and disruption Weak (biosimilars eroding older drugs). Excluded.
    Also exclude, on judgment, any company that behaves like one of the step 2 excluded industries even if its GICS label differs (for example a commodity-priced memory or storage chipmaker, or a hardware maker without an aftermarket or IP moat), and businesses dependent on a single government contract or on government budgets for most of their revenue. Governance or capital-allocation issues an activist could fix are a plus, not a requirement.
 6. Valuation at today's price for passes, near misses and data gaps: FCF yield (ratio_fcf_yield, restated at today's market cap if it came from an older period), forward FCF yield (ratio_forward_fcf_yield), EV/EBIT (ratio_ev_to_ebit), earnings yield (ratio_earnings_yield). Classify: Attractive if FCF yield >= 4%, Fair 3-4%, Expensive < 3%.
 7. Classify every full-screen candidate: Passes all; Near miss (fails exactly one quantitative test, and every other test has a figure); Data gap; Excluded on qualitative grounds; Fails.
@@ -134,7 +145,7 @@ Your final message is the report. It must fit in about three screens. Write full
 - Don't drop a company for missing data. Instead, apply the fallback and, if still missing, classify it "Data gap".
 - Don't soften weak results, including for TCI's own holdings. Instead, state the failed test plainly with the figure.
 - Don't make buy/sell recommendations or price targets. Instead, present the evidence and the valuation class.
-- Don't change the thresholds, the excluded-industry list, the chips and hardware rule or the AI disruption factors beyond what is written here. Instead, if a rule seems to misfire, keep the result and note it under Data caveats.
+- Don't change the thresholds, the excluded-industry list, the chips and hardware rule, the AI disruption factors or the standing judgments beyond what is written here. Instead, if a rule seems to misfire, keep the result and note it under Data caveats.
 - Red lines: never invent data, place trades, move money, send emails, push to git, edit any repository, spawn subagents, or present the output as financial advice.
 
 ## 9. Stopping rules
