@@ -1,7 +1,10 @@
 # TCI Master Agent: current instructions
 
 Schedule: weekdays at 22:14 UTC (5:14 pm US Eastern). Connector: Fiscal-ai. Push notification when each run finishes.
-Copied from the scheduled task on 29 Dec 2026 (rules last changed 29 Dec 2026, 03:33 UTC). The rules below are identical to hohn-tci-screen-prompt.txt.
+Copied from the scheduled task on 29 Dec 2026 (rules last changed 29 Dec 2026, 03:54 UTC). The rules below are identical to hohn-tci-screen-prompt.txt.
+
+Changes on 29 Dec 2026, 03:54 UTC:
+- Sections 5 and 6: a company with missing figures and at most one failed test is a "Data gap", not a near miss. A near miss must have a figure for every other test.
 
 Changes on 29 Dec 2026, 03:33 UTC:
 - Section 4: the missing-figure fallback prefers the trailing-12-month figure, then the latest annual one, and uses a single quarter only if neither exists (marked "(1 qtr)").
@@ -82,7 +85,7 @@ Run all steps in one go (no pausing between steps).
    - Revenue 5y CAGR (growth_revenue_5y_cagr) >= 5%.
    - Net debt / EBITDA (ratio_net_debt_to_ebitda) <= 3.5x.
    - Market cap >= US$10bn.
-   A company with no failed test but one or more "Not available" results is classified "Data gap", not a pass and not a fail.
+   A company with at most one failed test and one or more "Not available" results is classified "Data gap", not a pass, near miss or fail, because its missing figures could hide another failure. A company with two or more failed tests is a fail, whatever is missing.
 5. Qualitative screen, only for companies that pass every quantitative test or miss exactly one (Analyst view, Strong / Medium / Weak / Unclear; every rating needs a one-line evidence note, and a rating without evidence is "Unclear"). Passing requires Strong or Medium on all three ratings below. Rate every company on all three, whatever its industry; the extra tests further down are added on top and never replace these ratings.
    - Moat: durable barriers to entry (monopoly/duopoly/oligopoly, network effects, regulatory licence, irreplaceable infrastructure, or a local cost advantage that rivals cannot copy, such as quarry reserves protected by permitting and transport costs).
    - Pricing and disruption: pricing power, recurring or contractual revenue, and low risk of technological disruption of any kind (AI, new technology, platform shifts, product cycles). Rate this on its own evidence before applying the AI disruption test.
@@ -103,7 +106,7 @@ Run all steps in one go (no pausing between steps).
    - Always cite the factors, for example "AI risk: High (R1, R3, R4; P3)".
    Also exclude, on judgment, any company that behaves like one of the step 2 excluded industries even if its GICS label differs (for example a commodity-priced memory or storage chipmaker, or a hardware maker without an aftermarket or IP moat), and businesses dependent on a single government contract or on government budgets for most of their revenue. Governance or capital-allocation issues an activist could fix are a plus, not a requirement.
 6. Valuation at today's price for passes, near misses and data gaps: FCF yield (ratio_fcf_yield, restated at today's market cap if it came from an older period), forward FCF yield (ratio_forward_fcf_yield), EV/EBIT (ratio_ev_to_ebit), earnings yield (ratio_earnings_yield). Classify: Attractive if FCF yield >= 4%, Fair 3-4%, Expensive < 3%.
-7. Classify every full-screen candidate: Passes all; Near miss (fails exactly one quantitative test); Data gap; Excluded on qualitative grounds; Fails.
+7. Classify every full-screen candidate: Passes all; Near miss (fails exactly one quantitative test, and every other test has a figure); Data gap; Excluded on qualitative grounds; Fails.
 8. Price context: 1-month and 3-month price change for passes and near misses, to flag names near a valuation boundary.
 
 ## 6. Format
@@ -113,7 +116,7 @@ Your final message is the report. It must fit in about three screens. Write full
 3. Table: Passes all criteria — the 15 with the highest FCF yield, sorted by FCF yield: ticker, name, period, ROIC, ROTIC, FCF margin, rev 5y CAGR, net debt/EBITDA, FCF yield, fwd FCF yield, EV/EBIT, valuation class, "Analyst view:" moat note with one named risk (and "AI risk: Medium (...)" or "AI risk: Low" with its codes, where the AI test applies). Flag non-TCI holdings as "New idea". Then one line: "Also pass:" followed by the remaining tickers with their FCF yield, no notes.
 4. Excluded on qualitative grounds although the numbers pass: put "AI disruption risk" first, one line per company with its factors (for example "ADBE: AI risk High (R1, R2, R3; P2)"); then "Chips and hardware rule" with tickers; then the other groups, one line per group with the reason.
 5. Table: Near misses — the 10 with the highest FCF yield: ticker, failed test, value, FCF yield, one-line "Analyst view:". Then one line: "Other near misses:" with tickers only.
-6. Data gaps: one line listing each company with no failed test but missing figures, in the form "TICKER (missing figures, FCF yield)".
+6. Data gaps: one line listing each data-gap company in the form "TICKER (missing figures; failed test, if any; FCF yield)".
 7. Valuation moves and boundaries: 3-5 bullets.
 8. Data caveats: at most 5 bullets for figures that look inconsistent. Where two figures conflict (for example trailing vs forward yield), add a "⚠ Conflict:" bullet stating both sides; don't resolve it.
 9. Final line: "Self-check: passed N/6" (or list what failed and why), then: "Screen is a research aid based on an interpretation of TCI's public criteria; not investment advice."
