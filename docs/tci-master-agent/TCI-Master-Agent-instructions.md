@@ -1,6 +1,6 @@
 # TCI Master Agent: current instructions
 
-Schedule: weekdays at 22:14 UTC (5:14 pm US Eastern). Connector: Fiscal-ai. Push notification when each run finishes.
+Schedule: Fridays at 6:14 pm New York time (after the US market close; changed from weekdays on 29 Dec 2026). Connector: Fiscal-ai. Push notification when each run finishes.
 Copied from the scheduled task on 29 Dec 2026 (rules last changed 29 Dec 2026, 04:11 UTC). The rules below are identical to hohn-tci-screen-prompt.txt.
 
 Changes on 29 Dec 2026, 04:11 UTC:
